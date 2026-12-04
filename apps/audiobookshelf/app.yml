@@ -1,0 +1,4 @@
+data_dirs:
+  - {path: config}
+  - {path: metadata}
+  - {path: podcasts}

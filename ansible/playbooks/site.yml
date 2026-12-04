@@ -1,0 +1,19 @@
+# Converge everything (except Proxmox firewall and VM creation)
+- name: Base system and Docker
+  hosts: edge:docker:test
+  become: true
+  roles: [base, docker]
+- name: Base system for DNS and VPN
+  hosts: dns:vpn
+  become: true
+  roles: [base]
+- name: DNS failover
+  hosts: dns
+  become: true
+  roles: [keepalived]
+- name: VPN
+  hosts: vpn
+  become: true
+  roles: [tailscale]
+- name: Apps
+  ansible.builtin.import_playbook: deploy.yml

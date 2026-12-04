@@ -1,0 +1,7 @@
+# The edge host goes first: traefik-kop on the others needs its Redis
+# Test: ansible-playbook playbooks/deploy.yml -e target=test01
+- name: Deploy apps
+  hosts: "{{ target | default('edge:docker') }}"
+  become: true
+  order: inventory
+  roles: [compose_apps]

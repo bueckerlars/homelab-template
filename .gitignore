@@ -1,0 +1,8 @@
+.env
+*.tar
+*.dump
+*.retry
+.vault-pass
+.venv/
+.DS_Store
+.ansible/

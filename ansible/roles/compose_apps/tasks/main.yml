@@ -1,0 +1,50 @@
+- name: Shared network for Traefik
+  community.docker.docker_network:
+    name: proxy
+    ipam_config:
+      - subnet: 172.30.0.0/24
+
+- name: Deploy apps
+  ansible.builtin.include_tasks: app.yml
+  loop: "{{ apps }}"
+  loop_control:
+    loop_var: app
+
+- name: Database dump script
+  ansible.builtin.copy:
+    src: db-dumps
+    dest: /usr/local/sbin/db-dumps
+    mode: "0755"
+
+- name: Database dump units
+  ansible.builtin.copy:
+    content: "{{ item.content }}"
+    dest: "/etc/systemd/system/{{ item.name }}"
+    mode: "0644"
+  loop:
+    - name: db-dumps.service
+      content: |
+        [Unit]
+        Description=Database dumps
+        After=docker.service
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/local/sbin/db-dumps
+    - name: db-dumps.timer
+      content: |
+        [Unit]
+        Description=Nightly database dumps
+        [Timer]
+        OnCalendar=*-*-* 02:00
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Nightly database dumps
+  ansible.builtin.systemd_service:
+    name: db-dumps.timer
+    enabled: true
+    state: started
+    daemon_reload: true

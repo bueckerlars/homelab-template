@@ -1,0 +1,26 @@
+domain: example.com
+timezone: Etc/UTC
+admin_user: admin
+ansible_user: "{{ admin_user }}"
+# Public SSH key of your workstation (cat ~/.ssh/id_ed25519.pub)
+admin_ssh_key: "CHANGE_ME"
+
+lan_cidr: 192.168.1.0/24
+gateway: 192.168.1.1
+# DNS server for the VMs; with two DNS servers this is the virtual IP
+dns_server: 192.168.1.1
+nas_ip: 192.168.1.10
+edge_ip: "{{ hostvars[groups['edge'][0]].ansible_host }}"
+
+# VM creation
+vm_storage: local-lvm
+vm_bridge: vmbr0
+vm_cpu: x86-64-v2-AES
+
+# App settings
+paperless_nfs_path: /mnt/tank/paperless # contains media/, consume/, export/
+paperless_ocr_language: eng
+audiobooks_nfs_path: /mnt/tank/audiobooks
+couchdb_cors_origins: http://localhost
+searxng_language: all
+openmemory_embedder_model: text-embedding-3-small

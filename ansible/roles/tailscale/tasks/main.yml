@@ -1,0 +1,38 @@
+# The LXC needs /dev/net/tun (see docs/setup.md)
+- name: Repository prerequisite
+  ansible.builtin.apt:
+    name: python3-debian
+    update_cache: true
+
+- name: Tailscale repository
+  ansible.builtin.deb822_repository:
+    name: tailscale
+    types: deb
+    uris: https://pkgs.tailscale.com/stable/debian
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    signed_by: https://pkgs.tailscale.com/stable/debian/{{ ansible_facts.distribution_release }}.noarmor.gpg
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+
+- name: IP forwarding
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "1"
+    sysctl_file: /etc/sysctl.d/99-tailscale.conf
+  loop: [net.ipv4.ip_forward, net.ipv6.conf.all.forwarding]
+
+- name: Logged in?
+  ansible.builtin.command: tailscale status
+  register: tailscale_state
+  failed_when: false
+  changed_when: false
+
+- name: Log in (then approve routes in the Tailscale admin console)
+  ansible.builtin.command: tailscale up --authkey={{ vault_tailscale_authkey }} --advertise-routes={{ lan_cidr }} --advertise-exit-node
+  when: tailscale_state.rc != 0
+  changed_when: true
+  no_log: true

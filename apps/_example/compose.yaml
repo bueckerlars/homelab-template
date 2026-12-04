@@ -1,0 +1,25 @@
+# Copy this folder to apps/<name>, rename, pin the image version.
+services:
+  myapp:
+    image: traefik/whoami:v1.11.0
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+    volumes:
+      - '/srv/appdata/myapp:/data'
+    # Only on hosts that are not the edge host: publish a free port for traefik-kop
+    # ports:
+    #   - '8080:80'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.myapp.rule=Host(`myapp.${DOMAIN}`)'
+      - 'traefik.http.services.myapp.loadbalancer.server.port=80'
+      # Public (internal by default):
+      # - 'traefik.http.routers.myapp.entrypoints=websecure,public'
+
+networks:
+  proxy:
+    external: true

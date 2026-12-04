@@ -1,0 +1,44 @@
+{#- `item` is the VM these rules are for -#}
+{% set host = hostvars[item] %}
+{% set all_vms = (groups['edge'] | default([])) + (groups['docker'] | default([])) %}
+{% set isolated_ips = all_vms | map('extract', hostvars) | selectattr('isolated', 'defined') | selectattr('isolated') | map(attribute='ansible_host') | list %}
+{% set kop_ips = all_vms | map('extract', hostvars) | selectattr('apps', 'defined') | selectattr('apps', 'contains', 'traefik-kop') | map(attribute='ansible_host') | list %}
+{% set is_edge = item in groups['edge'] %}
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+IN ACCEPT -p icmp
+# The test system cannot reach production
+{% for t in groups['test'] | default([]) %}
+IN DROP -source {{ hostvars[t].ansible_host }}
+{% endfor %}
+{% for ip in isolated_ips if ip != host.ansible_host %}
+{% if is_edge %}
+IN ACCEPT -source {{ ip }} -p tcp -dport 443
+{% endif %}
+IN DROP -source {{ ip }}
+{% endfor %}
+IN SSH(ACCEPT) -source {{ lan_cidr }}
+{% if is_edge %}
+IN ACCEPT -source {{ lan_cidr }} -p tcp -dport 80,443
+{% for ip in kop_ips %}
+IN ACCEPT -source {{ ip }} -p tcp -dport 6379
+{% endfor %}
+{% elif host.isolated | default(false) %}
+{% if host.firewall_ports | default([]) %}
+IN ACCEPT -source {{ edge_ip }} -p tcp -dport {{ host.firewall_ports | join(',') }}
+{% endif %}
+# Outbound: internet, DNS and the reverse proxy, nothing else in the LAN
+OUT ACCEPT -dest {{ dns_server }} -p udp -dport 53
+OUT ACCEPT -dest {{ dns_server }} -p tcp -dport 53
+OUT ACCEPT -dest {{ edge_ip }} -p tcp -dport 443
+OUT DROP -dest {{ lan_cidr }}
+# No IPv6, it would bypass the IPv4 LAN rule
+OUT DROP -dest ::/0
+{% else %}
+# App ports only for the reverse proxy
+IN ACCEPT -source {{ edge_ip }} -p tcp
+{% endif %}

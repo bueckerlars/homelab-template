@@ -1,0 +1,18 @@
+# Default rules plus what they miss here. False positive: add "gitleaks:allow" on the line.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "tailscale-key"
+description = "Tailscale key"
+regex = '''tskey-[a-z]+-[A-Za-z0-9-]{6,}'''
+
+[[rules]]
+id = "password-hash"
+description = "Password hash"
+regex = '''\$(argon2(id|i|d)|2[aby])\$[^ ]{20,}'''
+
+[[rules]]
+id = "literal-password"
+description = "Literal password or token (not a variable)"
+regex = '''(?i)(password|passwd|secret|token|api_?key|auth_?key|secret_?key)[A-Za-z0-9_]*["']?[ \t]*[:=][ \t]*["']?[A-Za-z0-9+/_.!%^&*-]{8,}'''

@@ -1,0 +1,56 @@
+- name: SSH public key is set
+  ansible.builtin.assert:
+    that: admin_ssh_key is match('(ssh|ecdsa|sk)-')
+    fail_msg: Set admin_ssh_key in inventory/group_vars/all/vars.yml
+
+- name: Base packages
+  ansible.builtin.apt:
+    name: [sudo, curl, ca-certificates, unattended-upgrades, qemu-guest-agent]
+    update_cache: true
+
+- name: Read timezone
+  ansible.builtin.command: timedatectl show -p Timezone --value
+  register: base_tz
+  changed_when: false
+
+- name: Set timezone
+  ansible.builtin.command: timedatectl set-timezone {{ timezone }}
+  when: base_tz.stdout != timezone
+  changed_when: true
+
+- name: Admin user
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+
+- name: SSH key
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ admin_ssh_key }}"
+
+- name: Passwordless sudo for the admin
+  ansible.builtin.copy:
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    dest: /etc/sudoers.d/90-admin
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: SSH with keys only
+  ansible.builtin.copy:
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+  notify: Reload SSH
+
+- name: Automatic security updates
+  ansible.builtin.copy:
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"

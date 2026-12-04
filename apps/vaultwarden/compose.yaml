@@ -1,0 +1,23 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    restart: unless-stopped
+    environment:
+      DOMAIN: "https://bitwarden.${DOMAIN}"
+      SIGNUPS_ALLOWED: "false"
+      ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
+      LOG_LEVEL: "warn"
+      TZ: "${TZ}"
+    volumes:
+      - '/srv/appdata/vaultwarden:/data'
+    networks:
+      - 'proxy'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.vaultwarden.rule=Host(`bitwarden.${DOMAIN}`)'
+      - 'traefik.http.routers.vaultwarden.entrypoints=websecure,public'
+      - 'traefik.http.services.vaultwarden.loadbalancer.server.port=80'
+
+networks:
+  proxy:
+    external: true

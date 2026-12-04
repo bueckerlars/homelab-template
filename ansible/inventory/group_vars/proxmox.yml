@@ -1,0 +1,2 @@
+# Must be a group_vars file: inline inventory group vars lose against group_vars/all
+ansible_user: root

@@ -1,0 +1,6 @@
+data_dirs:
+  - {path: db}
+  - {path: data, uid: 1000}
+  - {path: templates, uid: 1000}
+  - {path: certs, uid: 1000}
+dump: docker compose exec -T postgresql pg_dump -Fc -U authentik authentik

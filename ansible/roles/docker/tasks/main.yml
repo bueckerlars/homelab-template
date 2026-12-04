@@ -1,0 +1,17 @@
+- name: Docker from Debian 13 (trixie) packages
+  ansible.builtin.apt:
+    name: [docker.io, docker-cli, docker-compose, python3-requests, nfs-common]
+    update_cache: true
+
+- name: Limit log size
+  ansible.builtin.copy:
+    content: '{"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}'
+    dest: /etc/docker/daemon.json
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Docker running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true

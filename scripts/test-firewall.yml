@@ -1,0 +1,38 @@
+# Renders the VM firewall for a made-up lab and checks the isolation rules.
+- name: Firewall template test
+  hosts: edge1:app1:agent1
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Render
+      ansible.builtin.set_fact:
+        rules: "{{ lookup('ansible.builtin.template', playbook_dir + '/../ansible/roles/pve_firewall/templates/vm.fw.j2', template_vars={'item': inventory_hostname}) }}"
+
+    - name: Edge host
+      ansible.builtin.assert:
+        that:
+          - "'IN DROP -source 10.0.0.9' in rules"
+          - "'IN ACCEPT -source 10.0.0.3 -p tcp -dport 443' in rules"
+          - "'IN ACCEPT -source 10.0.0.2 -p tcp -dport 6379' in rules"
+          - rules.index('10.0.0.3 -p tcp -dport 443') < rules.index('IN DROP -source 10.0.0.3')
+          - rules.index('IN DROP -source 10.0.0.3') < rules.index('IN SSH(ACCEPT)')
+      when: inventory_hostname == 'edge1'
+
+    - name: Normal app host
+      ansible.builtin.assert:
+        that:
+          - "'IN DROP -source 10.0.0.3' in rules"
+          - "'IN ACCEPT -source 10.0.0.1 -p tcp' in rules"
+          - "'OUT DROP' not in rules"
+      when: inventory_hostname == 'app1'
+
+    - name: Isolated host
+      ansible.builtin.assert:
+        that:
+          - "'IN ACCEPT -source 10.0.0.1 -p tcp -dport 9000' in rules"
+          - "'OUT DROP -dest 10.0.0.0/24' in rules"
+          - "'OUT DROP -dest ::/0' in rules"
+          - "'IN DROP -source 10.0.0.3' not in rules"
+      when: inventory_hostname == 'agent1'

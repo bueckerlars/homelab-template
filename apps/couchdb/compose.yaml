@@ -1,0 +1,24 @@
+services:
+  couchdb:
+    image: couchdb:3.5.1
+    restart: unless-stopped
+    environment:
+      COUCHDB_USER: "${COUCH_USER}"
+      COUCHDB_PASSWORD: "${COUCH_PASSWORD}"
+      COUCHDB_SECRET: "${COUCH_SECRET}"
+    volumes:
+      - '/srv/appdata/couchdb/data:/opt/couchdb/data'
+      - './config/homelab.ini:/opt/couchdb/etc/local.d/10-homelab.ini' # not :ro, the entrypoint chowns it and exits if it cannot
+    ports:
+      - '5984:5984'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.couchdb.rule=Host(`couchdb.${DOMAIN}`)'
+      - 'traefik.http.services.couchdb.loadbalancer.server.port=5984'
+
+networks:
+  proxy:
+    external: true

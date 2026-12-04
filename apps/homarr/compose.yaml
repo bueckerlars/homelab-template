@@ -1,0 +1,34 @@
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:v2.13.1
+    restart: unless-stopped
+    environment:
+      BASE_URL: "https://homarr.${DOMAIN}"
+      SECRET_ENCRYPTION_KEY: "${ENCRYPTION_KEY}"
+      AUTH_PROVIDERS: "credentials"
+      REDIS_IS_EXTERNAL: "true"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      DB_DRIVER: "better-sqlite3"
+      DB_DIALECT: "sqlite"
+      DB_URL: "/appdata/db.sqlite"
+      TZ: "${TZ}"
+    volumes:
+      - '/srv/appdata/homarr/appdata:/appdata'
+    ports:
+      - '7575:7575'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.homarr.rule=Host(`homarr.${DOMAIN}`)'
+      - 'traefik.http.services.homarr.loadbalancer.server.port=7575'
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no
+
+networks:
+  proxy:
+    external: true

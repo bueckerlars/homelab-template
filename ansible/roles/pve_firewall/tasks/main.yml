@@ -1,0 +1,15 @@
+- name: Existing VMs
+  ansible.builtin.shell: ls /etc/pve/qemu-server/*.conf 2>/dev/null || true
+  register: pve_firewall_existing_vms
+  changed_when: false
+
+# Only effective once the datacenter firewall is enabled (docs/setup.md)
+# No mode on purpose: /etc/pve does not support chmod
+- name: Rules per VM # noqa: risky-file-permissions
+  ansible.builtin.template:
+    src: vm.fw.j2
+    dest: "/etc/pve/firewall/{{ hostvars[item].vm.id }}.fw"
+  loop: "{{ (groups['edge'] | default([])) + (groups['docker'] | default([])) }}"
+  when:
+    - hostvars[item].vm is defined
+    - ("/etc/pve/qemu-server/%s.conf" % hostvars[item].vm.id) in pve_firewall_existing_vms.stdout_lines

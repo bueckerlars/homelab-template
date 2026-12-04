@@ -1,0 +1,11 @@
+services:
+  traefik-kop:
+    image: ghcr.io/jittering/traefik-kop:0.21.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: "${REDIS_ADDR}"
+      REDIS_PASS: "${REDIS_PASSWORD}"
+      BIND_IP: "${BIND_IP}"
+      KOP_HOSTNAME: "${KOP_HOSTNAME}"
+    volumes:
+      - '/var/run/docker.sock:/var/run/docker.sock:ro'

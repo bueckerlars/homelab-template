@@ -1,0 +1,58 @@
+services:
+  postgresql:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "authentik"
+      POSTGRES_USER: "authentik"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - '/srv/appdata/authentik/db:/var/lib/postgresql/data'
+  server:
+    image: ghcr.io/goauthentik/server:2026.11.0
+    restart: unless-stopped
+    command: server
+    environment:
+      AUTHENTIK_SECRET_KEY: "${SECRET_KEY}"
+      AUTHENTIK_POSTGRESQL__HOST: "postgresql"
+      AUTHENTIK_POSTGRESQL__NAME: "authentik"
+      AUTHENTIK_POSTGRESQL__USER: "authentik"
+      AUTHENTIK_POSTGRESQL__PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - '/srv/appdata/authentik/data:/data'
+      - '/srv/appdata/authentik/templates:/templates'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.authentik.rule=Host(`auth.${DOMAIN}`)'
+      - 'traefik.http.routers.authentik.entrypoints=websecure,public'
+      - 'traefik.http.services.authentik.loadbalancer.server.port=9000'
+      - 'traefik.http.routers.authentik.service=authentik'
+      # Forward auth callbacks on every protected hostname
+      - 'traefik.http.routers.authentik-outpost.rule=PathPrefix(`/outpost.goauthentik.io/`)'
+      - 'traefik.http.routers.authentik-outpost.priority=1000'
+      - 'traefik.http.routers.authentik-outpost.entrypoints=websecure,public'
+      - 'traefik.http.routers.authentik-outpost.service=authentik'
+      - 'traefik.http.middlewares.authentik.forwardauth.address=http://server:9000/outpost.goauthentik.io/auth/traefik'
+      - 'traefik.http.middlewares.authentik.forwardauth.trustForwardHeader=true'
+      - 'traefik.http.middlewares.authentik.forwardauth.authResponseHeaders=X-authentik-username,X-authentik-groups,X-authentik-email'
+  worker:
+    image: ghcr.io/goauthentik/server:2026.11.0
+    restart: unless-stopped
+    command: worker
+    environment:
+      AUTHENTIK_SECRET_KEY: "${SECRET_KEY}"
+      AUTHENTIK_POSTGRESQL__HOST: "postgresql"
+      AUTHENTIK_POSTGRESQL__NAME: "authentik"
+      AUTHENTIK_POSTGRESQL__USER: "authentik"
+      AUTHENTIK_POSTGRESQL__PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - '/srv/appdata/authentik/data:/data'
+      - '/srv/appdata/authentik/templates:/templates'
+      - '/srv/appdata/authentik/certs:/certs'
+
+networks:
+  proxy:
+    external: true

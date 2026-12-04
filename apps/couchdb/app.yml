@@ -1,0 +1,2 @@
+data_dirs:
+  - {path: data, uid: 5984}

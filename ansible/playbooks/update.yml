@@ -1,0 +1,17 @@
+# Update operating systems, one host at a time
+- name: Update operating systems
+  hosts: edge:docker:dns:vpn
+  become: true
+  serial: 1
+  tasks:
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+    - name: Reboot required?
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required
+    - name: Reboot
+      ansible.builtin.reboot:
+      when: reboot_required.stat.exists

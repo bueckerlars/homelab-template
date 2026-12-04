@@ -1,0 +1,64 @@
+- name: "Paths of {{ app }}"
+  ansible.builtin.set_fact:
+    compose_apps_src: "{{ playbook_dir }}/../../apps/{{ app }}"
+    compose_apps_dest: "/srv/apps/{{ app }}"
+
+- name: "Read settings of {{ app }}"
+  ansible.builtin.set_fact:
+    compose_apps_meta: "{{ lookup('ansible.builtin.file', compose_apps_src + '/app.yml') | from_yaml if (compose_apps_src + '/app.yml') is file else {} }}"
+
+- name: "Directories of {{ app }}"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: ["{{ compose_apps_dest }}", "{{ compose_apps_dest }}/config", "/srv/appdata/{{ app }}"]
+
+# No mode on purpose: Postgres and others manage the permissions of their data
+- name: "Data directories of {{ app }}" # noqa: risky-file-permissions
+  ansible.builtin.file:
+    path: "/srv/appdata/{{ app }}/{{ item.path }}"
+    state: directory
+    owner: "{{ item.uid | default(omit) }}"
+    group: "{{ item.uid | default(omit) }}"
+  loop: "{{ compose_apps_meta.data_dirs | default([]) }}"
+
+- name: "Compose file of {{ app }}"
+  ansible.builtin.copy:
+    src: "{{ compose_apps_src }}/compose.yaml"
+    dest: "{{ compose_apps_dest }}/compose.yaml"
+    mode: "0644"
+
+- name: "Env file of {{ app }}"
+  ansible.builtin.template:
+    src: "{{ compose_apps_src }}/env.j2"
+    dest: "{{ compose_apps_dest }}/.env"
+    mode: "0600"
+  no_log: true
+
+# Some containers run as non-root and must be able to read their config
+- name: "Config files of {{ app }}"
+  ansible.builtin.template:
+    src: "{{ item }}"
+    dest: "{{ compose_apps_dest }}/config/{{ item | basename | regex_replace('\\.j2$', '') }}"
+    mode: "0644"
+  loop: "{{ query('ansible.builtin.fileglob', compose_apps_src + '/templates/*.j2') }}"
+  register: compose_apps_config
+  no_log: true
+
+# Compose does not notice changed mounted files, so recreate then
+- name: "Start or update of {{ app }}"
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_apps_dest }}"
+    state: present
+    recreate: "{{ 'always' if compose_apps_config.changed else 'auto' }}"
+    remove_orphans: true
+  # -e start_apps=false: only place files, e.g. before restoring data
+  when: start_apps | default(true) | bool
+
+- name: "Dump command of {{ app }}"
+  ansible.builtin.copy:
+    content: "{{ compose_apps_meta.dump }}\n"
+    dest: "{{ compose_apps_dest }}/dump.sh"
+    mode: "0644"
+  when: compose_apps_meta.dump is defined

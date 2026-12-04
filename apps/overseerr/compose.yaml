@@ -1,0 +1,23 @@
+services:
+  overseerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    environment:
+      TZ: "${TZ}"
+    volumes:
+      - '/srv/appdata/overseerr/config:/app/config'
+    ports:
+      - '5055:5055'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.overseerr.rule=Host(`overseerr.${DOMAIN}`)'
+      - 'traefik.http.services.overseerr.loadbalancer.server.port=5055'
+
+networks:
+  proxy:
+    external: true

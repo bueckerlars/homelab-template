@@ -1,0 +1,49 @@
+# Usage: ansible-playbook playbooks/create-vm.yml -e pve=pve1 -e vm=server01
+# The VM size comes from `vm:` in the host_vars of that host.
+- name: Create a VM
+  hosts: "{{ pve }}"
+  gather_facts: false
+  vars:
+    template_id: 9000
+    spec: "{{ hostvars[vm].vm }}"
+    image: /var/lib/vz/template/iso/debian-13-genericcloud-amd64.qcow2
+  tasks:
+    - name: SSH public key is set
+      ansible.builtin.assert:
+        that: admin_ssh_key is match('(ssh|ecdsa|sk)-')
+        fail_msg: Set admin_ssh_key in inventory/group_vars/all/vars.yml
+
+    - name: Download Debian cloud image
+      ansible.builtin.get_url:
+        url: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+        dest: "{{ image }}"
+        mode: "0644"
+
+    - name: Store SSH public key
+      ansible.builtin.copy:
+        content: "{{ admin_ssh_key }}\n"
+        dest: /root/admin.pub
+        mode: "0644"
+
+    - name: Create template (once)
+      ansible.builtin.shell: |
+        set -e
+        qm create {{ template_id }} --name debian13 --memory 2048 --net0 virtio,bridge={{ vm_bridge }} \
+          --scsihw virtio-scsi-single --serial0 socket --vga serial0 --agent 1
+        qm set {{ template_id }} --scsi0 {{ vm_storage }}:0,import-from={{ image }},discard=on --ide2 {{ vm_storage }}:cloudinit --boot order=scsi0
+        qm template {{ template_id }}
+      args:
+        creates: "/etc/pve/qemu-server/{{ template_id }}.conf"
+
+    - name: Clone and configure VM
+      ansible.builtin.shell: |
+        set -e
+        qm clone {{ template_id }} {{ spec.id }} --name {{ vm }} --full
+        qm set {{ spec.id }} --cores {{ spec.cores }} --memory {{ spec.memory }} --cpu {{ vm_cpu }} --onboot 1 \
+          --net0 virtio,bridge={{ vm_bridge }},firewall=1 \
+          --ciuser {{ admin_user }} --sshkeys /root/admin.pub --nameserver {{ dns_server }} --searchdomain {{ domain }} \
+          --ipconfig0 ip={{ hostvars[vm].ansible_host }}/24,gw={{ gateway }}
+        qm resize {{ spec.id }} scsi0 {{ spec.disk }}
+        qm start {{ spec.id }}
+      args:
+        creates: "/etc/pve/qemu-server/{{ spec.id }}.conf"

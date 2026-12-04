@@ -1,0 +1,3 @@
+- name: VM firewall rules
+  hosts: proxmox
+  roles: [pve_firewall]

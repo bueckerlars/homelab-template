@@ -1,0 +1,6 @@
+# Nightly dump: written to stdout, see roles/compose_apps/files/db-dumps
+dump: |
+  docker compose exec -T vaultwarden /vaultwarden backup >&2
+  f=$(ls -t /srv/appdata/vaultwarden/db_*.sqlite3 | head -n 1)
+  cat "$f"
+  rm "$f"

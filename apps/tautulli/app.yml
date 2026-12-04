@@ -1,0 +1,2 @@
+data_dirs:
+  - {path: config, uid: 1000}

@@ -1,0 +1,10 @@
+# Apps on this host (folders in apps/). Add more from docs/services.md.
+apps: [traefik, cloudflared]
+
+# Only needed if Ansible creates this VM
+# vm: {id: 101, cores: 2, memory: 4096, disk: 40G}
+
+# Targets outside Docker, reachable through the reverse proxy
+external_routes: []
+# - {name: homeassistant, url: "http://192.168.1.30:8123", public: true}
+# - {name: nas, url: "http://192.168.1.10:80", public: false}

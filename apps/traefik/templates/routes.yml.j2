@@ -1,0 +1,26 @@
+# Targets without Docker labels, from external_routes in host_vars
+{% set routes = external_routes | default([]) %}
+{% if routes %}
+http:
+  routers:
+{% for r in routes %}
+    {{ r.name }}:
+      rule: "Host(`{{ r.host | default(r.name) }}.{{ domain }}`)"
+      service: {{ r.name }}
+{% if r.public | default(false) %}
+      entryPoints: [websecure, public]
+{% endif %}
+{% endfor %}
+  services:
+{% for r in routes %}
+    {{ r.name }}:
+      loadBalancer:
+        servers: [{ url: "{{ r.url }}" }]
+{% if r.url.startswith('https') %}
+        serversTransport: insecure
+{% endif %}
+{% endfor %}
+  serversTransports:
+    insecure:
+      insecureSkipVerify: true
+{% endif %}

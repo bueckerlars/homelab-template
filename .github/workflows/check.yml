@@ -1,0 +1,21 @@
+# Same hooks as locally, plus the history scan and hook tests. Renovate only automerges when they pass.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pipx install --force --include-deps ansible
+      - run: pipx install prek
+      - run: ansible-galaxy collection install -r ansible/requirements.yml
+      - run: prek run --all-files --show-diff-on-failure
+      - run: prek run --all-files --hook-stage manual gitleaks-history
+      - run: scripts/test-hooks.sh

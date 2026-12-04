@@ -1,0 +1,31 @@
+# Copy to vault.yml, fill in, then: ansible-vault encrypt inventory/group_vars/all/vault.yml
+# "random" means: openssl rand -hex 32
+vault_cloudflare_dns_token: ""        # API token: Zone DNS Edit
+vault_cloudflare_tunnel_token: ""     # Cloudflare Zero Trust tunnel token
+vault_acme_email: ""
+vault_route_redis_password: ""        # openssl rand -hex 24
+vault_vaultwarden_admin_token: ""     # empty = admin panel disabled
+vault_ntfy_auth_users: ""             # user:bcrypt-hash:role, hash from `ntfy user hash`
+vault_paperless_secret_key: ""        # random
+vault_paperless_db_password: ""       # random
+vault_paperless_admin_password: ""    # you choose
+vault_homarr_encryption_key: ""       # random (64 hex characters)
+vault_couchdb_user: ""                # you choose
+vault_couchdb_password: ""            # you choose
+vault_couchdb_cookie_secret: ""       # random
+vault_hermes_openai_api_key: ""
+vault_hermes_telegram_bot_token: ""
+vault_hermes_telegram_allowed_users: ""
+vault_hermes_api_server_key: ""       # random
+vault_hermes_dashboard_password: ""
+vault_hermes_dashboard_secret: ""
+vault_openmemory_openai_api_key: ""   # from OpenAI
+vault_openmemory_llm_api_key: ""
+vault_openmemory_embedder_api_key: ""
+vault_searxng_secret_key: ""          # random
+vault_authentik_secret_key: ""        # openssl rand -base64 60
+vault_authentik_db_password: ""       # random
+vault_semaphore_admin_password: ""    # you choose
+vault_semaphore_encryption_key: ""    # head -c32 /dev/urandom | base64
+vault_keepalived_password: ""         # at most 8 characters
+vault_tailscale_authkey: ""           # from the Tailscale admin console

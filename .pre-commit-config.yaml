@@ -1,0 +1,121 @@
+# Hooks run by prek (https://prek.j178.dev). Setup: prek install. Everything: prek run --all-files
+repos:
+  - repo: builtin
+    hooks:
+      # Hygiene (the first three fix files themselves: stage the result and commit again)
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: check-executables-have-shebangs
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: detect-private-key
+
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.17.0
+    hooks:
+      - id: yamlfmt
+        # Never reformat the encrypted vault, that would destroy it
+        exclude: '(^|/)vault\.ya?ml$'
+
+  - repo: https://github.com/hukkin/mdformat
+    rev: 1.0.0
+    hooks:
+      - id: mdformat
+        # keep 1. 2. 3. numbering; gfm = aligned tables
+        args: [--number]
+        additional_dependencies: [mdformat-gfm==1.0.0]
+
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.12.0-2
+    hooks:
+      - id: shfmt
+        args: [-w, -i, "2", -ci]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  # Rules: .gitleaks.toml
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+      # The hook above only sees staged changes; CI scans the whole history with this one
+      - id: gitleaks
+        alias: gitleaks-history
+        name: gitleaks (history)
+        entry: gitleaks git --redact --no-banner
+        pass_filenames: false
+        stages: [manual]
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.7
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v25.12.0
+    hooks:
+      - id: ansible-lint
+        # Own inventory, so an encrypted vault.yml needs no password here
+        entry: env ANSIBLE_CONFIG=ansible/ansible.cfg ANSIBLE_INVENTORY=localhost, ansible-lint
+        args: [ansible]
+        pass_filenames: false
+        additional_dependencies: [ansible]
+
+  - repo: local
+    hooks:
+      - id: forbidden-files
+        name: no secret or state files
+        language: fail
+        entry: This file type must not be committed
+        files: '(^|/)(\.env|\.vault-pass|id_rsa|id_ed25519|kubeconfig)$|\.(pem|key|p12|tar|dump|tfvars|tfplan)$|\.tfstate'
+      - id: vault-encrypted
+        name: vault.yml is encrypted
+        language: pygrep
+        entry: '\A\$ANSIBLE_VAULT;'
+        args: [--negate, --multiline]
+        files: '(^|/)vault\.ya?ml$'
+      - id: vault-example-empty
+        name: vault example has only empty values
+        language: pygrep
+        entry: '^vault_[a-z0-9_]+:(?![ \t]*""[ \t]*(#.*)?$)'
+        files: 'vault\.yml\.example$'
+
+      - id: markdown-links
+        name: markdown links resolve
+        language: system
+        entry: scripts/hooks/links.rb
+        types: [markdown]
+      - id: compose
+        name: compose files and env.j2 match
+        language: system
+        entry: scripts/hooks/compose.sh
+        files: '^apps/'
+        pass_filenames: false
+      - id: repo-consistency
+        name: app lists and vault example are complete
+        language: system
+        entry: scripts/hooks/consistency.sh
+        files: '^(apps|ansible)/|^docs/services\.md$'
+        pass_filenames: false
+      - id: ansible
+        name: ansible syntax and templates
+        language: system
+        entry: scripts/hooks/ansible.sh
+        files: '^(apps|ansible|scripts)/'
+        pass_filenames: false
+      - id: db-dumps-test
+        name: dump script test
+        language: system
+        entry: scripts/test-db-dumps.sh
+        files: 'db-dumps'
+        pass_filenames: false

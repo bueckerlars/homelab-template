@@ -1,0 +1,4 @@
+data_dirs:
+  - {path: db}
+  - {path: data}
+dump: docker compose exec -T db pg_dump -Fc -U paperless paperless

@@ -1,0 +1,7 @@
+services:
+  technitium:
+    image: technitium/dns-server:15.6.2
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - '/srv/appdata/technitium/config:/etc/dns'

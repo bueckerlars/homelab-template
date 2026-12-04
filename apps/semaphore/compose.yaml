@@ -1,0 +1,17 @@
+services:
+  semaphore:
+    image: semaphoreui/semaphore:v2.20.23
+    restart: unless-stopped
+    environment:
+      SEMAPHORE_DB_DIALECT: "sqlite"
+      SEMAPHORE_ADMIN: "admin"
+      SEMAPHORE_ADMIN_NAME: "Admin"
+      SEMAPHORE_ADMIN_EMAIL: "admin@localhost"
+      SEMAPHORE_ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
+      SEMAPHORE_ACCESS_KEY_ENCRYPTION: "${ENCRYPTION_KEY}"
+      SEMAPHORE_WEB_ROOT: "https://semaphore.${DOMAIN}"
+      TZ: "${TZ}"
+    volumes:
+      - '/srv/appdata/semaphore:/var/lib/semaphore'
+    ports:
+      - '3000:3000'

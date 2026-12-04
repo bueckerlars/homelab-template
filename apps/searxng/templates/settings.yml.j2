@@ -1,0 +1,10 @@
+use_default_settings: true
+search:
+  default_lang: {{ searxng_language }}
+  formats: [html, json]
+  safe_search: 0
+server:
+  secret_key: "{{ vault_searxng_secret_key }}"
+  image_proxy: false
+  limiter: false
+  public_instance: false

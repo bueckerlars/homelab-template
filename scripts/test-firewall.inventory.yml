@@ -1,0 +1,13 @@
+all:
+  vars: {lan_cidr: 10.0.0.0/24, dns_server: 10.0.0.53, edge_ip: 10.0.0.1}
+  children:
+    edge:
+      hosts:
+        edge1: {ansible_host: 10.0.0.1, apps: [traefik]}
+    docker:
+      hosts:
+        app1: {ansible_host: 10.0.0.2, apps: [traefik-kop]}
+        agent1: {ansible_host: 10.0.0.3, apps: [], isolated: true, firewall_ports: [9000]}
+    test:
+      hosts:
+        test1: {ansible_host: 10.0.0.9}

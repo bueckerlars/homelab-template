@@ -1,0 +1,26 @@
+# Renders every template locally with dummy secrets (used by hooks/ansible.sh).
+- name: Render all templates
+  hosts: edge:docker:dns:test
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    root: "{{ playbook_dir }}/../.."
+    # Defaults so the template renders before a dns group exists
+    keepalived_state: MASTER
+    keepalived_priority: 100
+    keepalived_interface: eth0
+  tasks:
+    - name: App templates
+      ansible.builtin.set_fact:
+        rendered: "{{ lookup('ansible.builtin.template', item) | length }}"
+      loop: "{{ lookup('ansible.builtin.pipe', 'ls ' + root + '/apps/*/env.j2 ' + root + '/apps/*/templates/*.j2').split() }}"
+
+    - name: Keepalived template
+      ansible.builtin.set_fact:
+        rendered: "{{ lookup('ansible.builtin.template', root + '/ansible/roles/keepalived/templates/keepalived.conf.j2') | length }}"
+
+    - name: Firewall template
+      ansible.builtin.set_fact:
+        rendered: "{{ lookup('ansible.builtin.template', root + '/ansible/roles/pve_firewall/templates/vm.fw.j2', template_vars={'item': inventory_hostname}) | length }}"
+      when: inventory_hostname not in groups['dns'] | default([])

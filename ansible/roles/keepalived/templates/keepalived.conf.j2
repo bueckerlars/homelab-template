@@ -1,0 +1,27 @@
+global_defs {
+  script_user root
+  enable_script_security
+}
+vrrp_script dns_ok {
+  script "/usr/bin/dig +time=1 +tries=1 @127.0.0.1 localhost"
+  interval 2
+  fall 3
+  rise 2
+}
+vrrp_instance DNS {
+  state {{ keepalived_state }}
+  interface {{ keepalived_interface }}
+  virtual_router_id 53
+  priority {{ keepalived_priority }}
+  advert_int 1
+  authentication {
+    auth_type PASS
+    auth_pass {{ vault_keepalived_password }}
+  }
+  virtual_ipaddress {
+    {{ dns_server }}/24
+  }
+  track_script {
+    dns_ok
+  }
+}

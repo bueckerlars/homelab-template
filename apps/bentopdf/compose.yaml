@@ -1,0 +1,17 @@
+services:
+  bentopdf:
+    image: ghcr.io/alam00000/bentopdf-simple:v2.8.11
+    restart: unless-stopped
+    ports:
+      - '8080:8080'
+    networks:
+      - 'proxy'
+      - 'default'
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.pdf.rule=Host(`pdf.${DOMAIN}`)'
+      - 'traefik.http.services.pdf.loadbalancer.server.port=8080'
+
+networks:
+  proxy:
+    external: true

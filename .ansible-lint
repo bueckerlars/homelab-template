@@ -1,0 +1,7 @@
+# The vault may be encrypted; the ansible hook renders templates with dummy values instead
+exclude_paths:
+  - ansible/inventory/group_vars/all/vault.yml
+# create-vm.yml gets these on the command line
+extra_vars:
+  pve: pve1
+  vm: server01
